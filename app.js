@@ -6,7 +6,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Client kedua tanpa penyimpanan sesi agar Kepala Sekolah bisa membuatkan akun Guru/KS Baru tanpa ter-logout sebelum proses selesai
+// Client kedua tanpa penyimpanan sesi agar KS bisa membuatkan akun Guru/KS Baru tanpa ter-logout
 const accountCreatorClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
@@ -208,7 +208,7 @@ async function loadUserSession(userId) {
 
   if (error || !profile) {
     await supabaseClient.auth.signOut();
-    return alert('Akses akun Anda telah dinonaktifkan atau dipindahkan (misalnya setelah serah terima jabatan).');
+    return alert('Akses akun Anda telah dinonaktifkan atau dipindahkan.');
   }
 
   currentUser = {
@@ -267,6 +267,7 @@ function renderSidebar() {
       { id: 'dashboard', label: `Dashboard Kelas ${currentUser.kelas}`, icon: 'layout-dashboard' },
       { id: 'siswa_kelas', label: `Data Siswa Kelas ${currentUser.kelas}`, icon: 'users' },
       { id: 'presensi_kelas', label: 'Presensi Harian & Rekap', icon: 'calendar-check' },
+      { id: 'jurnal_kelas', label: 'Jurnal Mengajar Harian', icon: 'book-open-check' },
       { id: 'perangkat_kelas', label: 'Perangkat Pembelajaran', icon: 'folder-git-2' },
       { id: 'nilai_kelas', label: 'Daftar Nilai Siswa', icon: 'award' }
     ];
@@ -274,6 +275,7 @@ function renderSidebar() {
     menus = [
       { id: 'dashboard', label: `Dashboard ${currentUser.mapel}`, icon: 'layout-dashboard' },
       { id: 'siswa_mapel', label: currentUser.jenis_guru === 'mapel_agama' ? `Siswa (${currentUser.agama})` : 'Daftar Siswa Kelas 1–6', icon: 'users' },
+      { id: 'jurnal_mapel', label: 'Jurnal Mengajar Harian', icon: 'book-open-check' },
       { id: 'perangkat_mapel', label: `Perangkat Ajar ${currentUser.mapel}`, icon: 'folder-git-2' },
       { id: 'nilai_mapel', label: `Input Nilai ${currentUser.mapel}`, icon: 'award' }
     ];
@@ -303,13 +305,15 @@ async function navigate(tabId) {
     master_data: ['Data Master, Serah Terima KS & Akun Guru', 'Kelola profil Kepala Sekolah, serah terima jabatan, buat akun login Guru, data Siswa, dan Komite'],
     pekerjaan_ks: ['Pekerjaan & Administrasi Kepala Sekolah', 'Program kerja, SK pembagian tugas, dan agenda komite'],
     supervisi_guru: ['Supervisi Akademik Guru', 'Instrumen penilaian perencanaan, pelaksanaan, dan asesmen guru'],
-    monitoring_guru: ['Monitoring Pekerjaan Guru', 'Periksa tautan Google Drive perangkat ajar dan rekap nilai lintas kelas'],
+    monitoring_guru: ['Monitoring Pekerjaan & Jurnal Guru', 'Periksa jurnal mengajar harian guru, tautan Google Drive perangkat ajar, dan rekap nilai'],
     siswa_kelas: [`Manajemen Siswa Kelas ${currentUser.kelas}`, 'Tambah, edit, dan hapus data siswa khusus kelas ampuan Anda'],
     presensi_kelas: [`Presensi Siswa Kelas ${currentUser.kelas}`, 'Pencatatan kehadiran harian (H/S/I/A), edit tanggal, dan rekapitulasi'],
-    perangkat_kelas: [`Perangkat Pembelajaran Kelas ${currentUser.kelas}`, 'Unggah, edit, dan hapus tautan Google Drive perangkat ajar'],
+    jurnal_kelas: [`Jurnal Mengajar Harian — Kelas ${currentUser.kelas}`, 'Catat pelaksanaan pembelajaran harian untuk dikirim dan diperiksa oleh Kepala Sekolah'],
+    perangkat_kelas: [`Perangkat Pembelajaran Kelas ${currentUser.kelas}`, 'Unggah tautan Google Drive Modul/RPP, TP/ATP, Prota & Promes, serta KKTP'],
     nilai_kelas: [`Daftar Nilai Siswa — Kelas ${currentUser.kelas}`, 'Kelola nilai Formatif (TP), Sumatif, dan SAS'],
     siswa_mapel: [`Daftar Peserta Didik — ${currentUser.mapel}`, currentUser.jenis_guru === 'mapel_agama' ? `Menampilkan khusus siswa beragama ${currentUser.agama} per kelas` : 'Daftar siswa aktif Kelas 1–6'],
-    perangkat_mapel: [`Perangkat Pembelajaran — ${currentUser.mapel}`, 'Unggah, edit, dan hapus tautan Google Drive perangkat ajar mapel'],
+    jurnal_mapel: [`Jurnal Mengajar Harian — ${currentUser.mapel}`, 'Catat jurnal mengajar harian lintas kelas untuk dikirim dan diperiksa oleh Kepala Sekolah'],
+    perangkat_mapel: [`Perangkat Pembelajaran — ${currentUser.mapel}`, 'Unggah tautan Google Drive Modul/RPP, TP/ATP, Prota & Promes, serta KKTP'],
     nilai_mapel: [`Daftar Nilai ${currentUser.mapel}`, currentUser.jenis_guru === 'mapel_agama' ? `Kelola nilai khusus siswa beragama ${currentUser.agama}` : 'Kelola nilai PJOK per kelas']
   };
 
@@ -323,9 +327,11 @@ async function navigate(tabId) {
   else if (tabId === 'monitoring_guru') await renderMonitoringGuru(container);
   else if (tabId === 'siswa_kelas') await renderSiswaKelas(container, currentUser.kelas);
   else if (tabId === 'presensi_kelas') await renderPresensiKelas(container, currentUser.kelas);
+  else if (tabId === 'jurnal_kelas') await renderJurnalGuru(container, currentUser.kelas, null);
   else if (tabId === 'perangkat_kelas') await renderPerangkatKelas(container, currentUser.kelas);
   else if (tabId === 'nilai_kelas') await renderNilaiKelas(container, currentUser.kelas);
   else if (tabId === 'siswa_mapel') await renderSiswaMapel(container);
+  else if (tabId === 'jurnal_mapel') await renderJurnalGuru(container, null, currentUser.mapel);
   else if (tabId === 'perangkat_mapel') await renderPerangkatMapel(container);
   else if (tabId === 'nilai_mapel') await renderNilaiMapel(container);
 
@@ -345,17 +351,17 @@ async function deleteRecord(table, id) {
 // =========================================================================
 async function renderDashboard(el) {
   if (currentUser.role === 'super_admin') {
-    const [{ data: siswa }, { data: guru }, { data: perangkat }, { data: supervisi }] = await Promise.all([
+    const [{ data: siswa }, { data: guru }, { data: perangkat }, { data: jurnal }] = await Promise.all([
       supabaseClient.from('siswa').select('id, kelas'),
       supabaseClient.from('guru').select('id'),
       supabaseClient.from('perangkat_pembelajaran').select('id'),
-      supabaseClient.from('supervisi_guru').select('id')
+      supabaseClient.from('jurnal_guru').select('id')
     ]);
 
     const sList = siswa || [];
     const gList = guru || [];
     const pList = perangkat || [];
-    const supList = supervisi || [];
+    const jList = jurnal || [];
 
     const perKelas = [1, 2, 3, 4, 5, 6].map(k => ({
       kelas: k,
@@ -377,8 +383,8 @@ async function renderDashboard(el) {
           <p class="text-3xl font-bold text-blue-600 mt-2">${pList.length}</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Guru Disupervisi</p>
-          <p class="text-3xl font-bold text-amber-600 mt-2">${supList.length}</p>
+          <p class="text-xs font-semibold text-slate-500 uppercase">Jurnal Harian Guru</p>
+          <p class="text-3xl font-bold text-amber-600 mt-2">${jList.length}</p>
         </div>
       </div>
 
@@ -397,8 +403,9 @@ async function renderDashboard(el) {
     `;
   } else if (currentUser.jenis_guru === 'wali_kelas') {
     const k = currentUser.kelas;
-    const [{ data: siswaK }, { data: perangkatK }, { data: nilaiK }] = await Promise.all([
+    const [{ data: siswaK }, { data: jurnalK }, { data: perangkatK }, { data: nilaiK }] = await Promise.all([
       supabaseClient.from('siswa').select('id').eq('kelas', k),
+      supabaseClient.from('jurnal_guru').select('id').eq('guru_id', currentUser.id),
       supabaseClient.from('perangkat_pembelajaran').select('id').eq('kelas', k),
       supabaseClient.from('nilai_siswa').select('id').eq('kelas', k)
     ]);
@@ -407,12 +414,16 @@ async function renderDashboard(el) {
       <div class="bg-emerald-900 text-white p-6 rounded-2xl shadow-md">
         <span class="text-xs uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full font-semibold">Wali Kelas ${k}</span>
         <h2 class="text-xl font-bold mt-2">Selamat Datang, ${currentUser.name}</h2>
-        <p class="text-xs text-emerald-100 mt-1">Silakan kelola data siswa, presensi harian, link Google Drive perangkat ajar, dan nilai untuk Kelas ${k}.</p>
+        <p class="text-xs text-emerald-100 mt-1">Kelola data siswa, presensi, jurnal mengajar harian, perangkat pembelajaran (termasuk KKTP), dan daftar nilai Kelas ${k}.</p>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Siswa Kelas ${k}</p>
           <p class="text-3xl font-bold text-slate-800 mt-2">${(siswaK || []).length} Siswa</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Jurnal Mengajar</p>
+          <p class="text-3xl font-bold text-amber-600 mt-2">${(jurnalK || []).length} Entri</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Perangkat Ajar</p>
@@ -425,8 +436,9 @@ async function renderDashboard(el) {
       </div>
     `;
   } else {
-    const [{ data: siswaAll }, { data: perangkatM }, { data: nilaiM }] = await Promise.all([
+    const [{ data: siswaAll }, { data: jurnalM }, { data: perangkatM }, { data: nilaiM }] = await Promise.all([
       supabaseClient.from('siswa').select('id'),
+      supabaseClient.from('jurnal_guru').select('id').eq('guru_id', currentUser.id),
       supabaseClient.from('perangkat_pembelajaran').select('id').eq('mata_pelajaran', currentUser.mapel),
       supabaseClient.from('nilai_siswa').select('id').eq('mata_pelajaran', currentUser.mapel)
     ]);
@@ -438,13 +450,17 @@ async function renderDashboard(el) {
         <p class="text-xs text-slate-300 mt-1">
           ${currentUser.jenis_guru === 'mapel_agama'
             ? `Sistem otomatis menampilkan peserta didik beragama <b>${currentUser.agama}</b> dari Kelas 1 hingga Kelas 6.`
-            : 'Anda dapat mengunggah perangkat ajar dan menginput nilai PJOK untuk seluruh kelas (Kelas 1–6).'}
+            : 'Anda dapat mengisi jurnal mengajar harian, mengunggah perangkat ajar (termasuk KKTP), dan menginput nilai PJOK untuk Kelas 1–6.'}
         </p>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Peserta Didik Ampuan</p>
           <p class="text-3xl font-bold text-slate-800 mt-2">${(siswaAll || []).length} Siswa</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Jurnal Mengajar</p>
+          <p class="text-3xl font-bold text-amber-600 mt-2">${(jurnalM || []).length} Entri</p>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Perangkat ${currentUser.mapel}</p>
@@ -513,13 +529,12 @@ async function renderMasterData(el) {
         <div>
           <h3 class="text-base font-bold text-slate-800">Serah Terima Jabatan Kepala Sekolah (Transfer Akun Super Admin)</h3>
           <p class="text-xs text-slate-600 mt-0.5">
-            Gunakan fitur ini saat terjadi mutasi atau pergantian Kepala Sekolah. Seluruh data siswa, guru, dan nilai tetap aman, sementara hak akses <b>Super Admin</b> dipindahkan ke Kepala Sekolah baru dan akun lama otomatis dinonaktifkan.
+            Gunakan fitur ini saat terjadi mutasi atau pergantian Kepala Sekolah. Seluruh data siswa, guru, jurnal, dan nilai tetap aman, sementara hak akses <b>Super Admin</b> dipindahkan ke Kepala Sekolah baru.
           </p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- OPSI A: BUAT AKUN BARU UNTUK KS PENGGANTI -->
         <form onsubmit="transferSuperAdminNew(event, '${ks.id || ''}')" class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
           <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wide border-b pb-2">Opsi A: KS Baru dari Luar Sekolah (Akun Baru)</h4>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -533,7 +548,6 @@ async function renderMasterData(el) {
           </button>
         </form>
 
-        <!-- OPSI B: PROMOSI DARI GURU YANG SUDAH TERDAFTAR -->
         <form onsubmit="transferSuperAdminFromGuru(event, '${ks.id || ''}')" class="bg-white p-4 rounded-xl border border-amber-200 space-y-3 flex flex-col justify-between">
           <div class="space-y-3">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wide border-b pb-2">Opsi B: Promosi dari Guru Terdaftar di Sekolah Ini</h4>
@@ -734,7 +748,6 @@ async function transferSuperAdminNew(e, ksRecordId) {
   btn.disabled = true;
   btn.textContent = 'Memproses Serah Terima...';
 
-  // 1. Daftarkan akun Auth KS baru melalui client tanpa sesi
   const { data: authRes, error: authErr } = await accountCreatorClient.auth.signUp({
     email: emailBaru,
     password: passBaru
@@ -748,7 +761,6 @@ async function transferSuperAdminNew(e, ksRecordId) {
 
   const newKsUserId = authRes.user.id;
 
-  // 2. Masukkan KS baru ke tabel profiles sebagai super_admin
   const { error: profErr } = await supabaseClient.from('profiles').insert({
     id: newKsUserId,
     email: emailBaru,
@@ -762,7 +774,6 @@ async function transferSuperAdminNew(e, ksRecordId) {
     return alert('Gagal menetapkan hak Super Admin baru: ' + profErr.message);
   }
 
-  // 3. Perbarui data profil Kepala Sekolah di tabel kepala_sekolah
   const ksPayload = {
     nama_lengkap: namaBaru,
     nip: nipBaru,
@@ -776,7 +787,6 @@ async function transferSuperAdminNew(e, ksRecordId) {
     await supabaseClient.from('kepala_sekolah').insert(ksPayload);
   }
 
-  // 4. Hapus profil Super Admin lama agar tidak ada dua Super Admin aktif
   await supabaseClient.from('profiles').delete().eq('id', currentUser.id);
 
   alert(`Serah terima jabatan berhasil!\nSilakan login kembali menggunakan akun Kepala Sekolah baru:\nEmail: ${emailBaru}`);
@@ -798,7 +808,6 @@ async function transferSuperAdminFromGuru(e, ksRecordId) {
   btn.disabled = true;
   btn.textContent = 'Mengalihkan Hak Akses...';
 
-  // 1. Ubah role guru terpilih di tabel profiles menjadi super_admin
   const { error: upErr } = await supabaseClient.from('profiles').update({
     role: 'super_admin',
     jenis_guru: null,
@@ -813,7 +822,6 @@ async function transferSuperAdminFromGuru(e, ksRecordId) {
     return alert('Gagal mengalihkan hak akses: ' + upErr.message);
   }
 
-  // 2. Perbarui tabel kepala_sekolah
   const ksPayload = {
     nama_lengkap: namaBaru,
     nip: nipBaru || '-',
@@ -825,7 +833,6 @@ async function transferSuperAdminFromGuru(e, ksRecordId) {
     await supabaseClient.from('kepala_sekolah').insert(ksPayload);
   }
 
-  // 3. Hapus baris guru tersebut dari tabel daftar guru agar tidak ganda, dan cabut profil Super Admin lama
   await supabaseClient.from('guru').delete().eq('id', guruTableId);
   await supabaseClient.from('profiles').delete().eq('id', currentUser.id);
 
@@ -1037,7 +1044,7 @@ function editKomite(k) {
 }
 
 // =========================================================================
-// 7. PEKERJAAN KEPALA SEKOLAH & SUPERVISI (DENGAN EDIT & HAPUS)
+// 7. PEKERJAAN KEPALA SEKOLAH & SUPERVISI
 // =========================================================================
 async function renderPekerjaanKS(el) {
   const { data: list } = await supabaseClient.from('pekerjaan_ks').select('*').order('tanggal', { ascending: false });
@@ -1279,18 +1286,20 @@ function editSupervisi(s) {
 }
 
 // =========================================================================
-// 8. MONITORING PEKERJAAN GURU (SUPER ADMIN)
+// 8. MONITORING PEKERJAAN & JURNAL HARIAN GURU (SUPER ADMIN / KS)
 // =========================================================================
 async function renderMonitoringGuru(el) {
+  let qJurnal = supabaseClient.from('jurnal_guru').select('*').order('tanggal', { ascending: false }).order('created_at', { ascending: false });
   let qPerangkat = supabaseClient.from('perangkat_pembelajaran').select('*').order('created_at', { ascending: false });
   let qNilai = supabaseClient.from('nilai_siswa').select('*, siswa(nama_lengkap, agama)');
 
   if (monitorKelasFilter !== 'ALL') {
+    qJurnal = qJurnal.eq('kelas', Number(monitorKelasFilter));
     qPerangkat = qPerangkat.eq('kelas', Number(monitorKelasFilter));
     qNilai = qNilai.eq('kelas', Number(monitorKelasFilter));
   }
 
-  const [{ data: perangkatList }, { data: nilaiList }] = await Promise.all([qPerangkat, qNilai]);
+  const [{ data: jurnalList }, { data: perangkatList }, { data: nilaiList }] = await Promise.all([qJurnal, qPerangkat, qNilai]);
 
   el.innerHTML = `
     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -1301,11 +1310,66 @@ async function renderMonitoringGuru(el) {
           ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${Number(monitorKelasFilter) === k ? 'selected' : ''}>Kelas ${k}</option>`).join('')}
         </select>
       </div>
-      <span class="text-xs text-slate-500">Kepala Sekolah dapat membuka tautan Google Drive perangkat ajar guru & memverifikasinya.</span>
+      <span class="text-xs text-slate-500">Kepala Sekolah dapat memeriksa jurnal mengajar harian guru, perangkat ajar Google Drive, dan rekap nilai.</span>
     </div>
 
+    <!-- 1. PEMERIKSAAN JURNAL MENGAJAR HARIAN GURU -->
     <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-      <h3 class="text-sm font-bold text-slate-800 mb-3">1. Perangkat Pembelajaran Guru (Google Drive)</h3>
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-sm font-bold text-slate-800">1. Pemeriksaan Jurnal Mengajar Harian Guru</h3>
+        <span class="text-xs text-slate-500">Total: ${(jurnalList || []).length} Entri</span>
+      </div>
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-100 text-slate-600 border-b">
+            <th class="p-3">Tanggal & Jam</th>
+            <th class="p-3">Guru & Kelas</th>
+            <th class="p-3">Mapel & Materi Pokok</th>
+            <th class="p-3">Kegiatan & Refleksi</th>
+            <th class="p-3">Catatan KS</th>
+            <th class="p-3">Status Pemeriksaan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(jurnalList || []).length === 0 ? `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada jurnal harian yang ditulis guru.</td></tr>` :
+            jurnalList.map(j => `
+              <tr class="border-b hover:bg-slate-50 align-top">
+                <td class="p-3 whitespace-nowrap">
+                  <div class="font-semibold">${j.tanggal}</div>
+                  <div class="text-[11px] text-slate-500">Jam ke: ${j.jam_ke || '-'}</div>
+                </td>
+                <td class="p-3">
+                  <div class="font-semibold">${j.guru_nama}</div>
+                  <span class="inline-block mt-0.5 px-2 py-0.5 bg-slate-200 rounded text-[11px] font-bold">Kelas ${j.kelas}</span>
+                </td>
+                <td class="p-3">
+                  <div class="font-bold text-emerald-700">${j.mata_pelajaran}</div>
+                  <div class="mt-0.5">${j.materi_pokok}</div>
+                </td>
+                <td class="p-3 max-w-xs">
+                  <p>${j.kegiatan_pembelajaran}</p>
+                  ${j.catatan_refleksi ? `<p class="mt-1 text-[11px] text-slate-500 italic">Refleksi: ${j.catatan_refleksi}</p>` : ''}
+                </td>
+                <td class="p-3">
+                  <div class="text-[11px] text-slate-700 mb-1">${j.catatan_ks || '<span class="text-slate-400 italic">Belum ada catatan</span>'}</div>
+                  <button onclick='beriCatatanJurnalKS(${JSON.stringify(j)})' class="text-blue-600 hover:underline font-semibold text-[11px]">+ Tulis Catatan</button>
+                </td>
+                <td class="p-3">
+                  <select onchange="verifikasiJurnal('${j.id}', this.value)" class="px-2 py-1 border rounded text-xs font-semibold">
+                    <option value="Menunggu Pemeriksaan" ${j.status_verifikasi === 'Menunggu Pemeriksaan' ? 'selected' : ''}>Menunggu Pemeriksaan</option>
+                    <option value="Sudah Diperiksa" ${j.status_verifikasi === 'Sudah Diperiksa' ? 'selected' : ''}>Sudah Diperiksa</option>
+                    <option value="Perlu Tindak Lanjut" ${j.status_verifikasi === 'Perlu Tindak Lanjut' ? 'selected' : ''}>Perlu Tindak Lanjut</option>
+                  </select>
+                </td>
+              </tr>
+            `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. PERANGKAT PEMBELAJARAN GURU -->
+    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+      <h3 class="text-sm font-bold text-slate-800 mb-3">2. Perangkat Pembelajaran Guru (Google Drive)</h3>
       <table class="w-full text-left border-collapse text-xs">
         <thead>
           <tr class="bg-slate-100 text-slate-600 border-b">
@@ -1341,8 +1405,9 @@ async function renderMonitoringGuru(el) {
       </table>
     </div>
 
+    <!-- 3. REKAPITULASI NILAI SISWA -->
     <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-      <h3 class="text-sm font-bold text-slate-800 mb-3">2. Rekapitulasi Nilai Siswa</h3>
+      <h3 class="text-sm font-bold text-slate-800 mb-3">3. Rekapitulasi Nilai Siswa</h3>
       <table class="w-full text-left border-collapse text-xs">
         <thead>
           <tr class="bg-slate-100 text-slate-600 border-b">
@@ -1370,13 +1435,215 @@ async function renderMonitoringGuru(el) {
   `;
 }
 
+async function verifikasiJurnal(id, status) {
+  await supabaseClient.from('jurnal_guru').update({ status_verifikasi: status }).eq('id', id);
+  showToast(`Status jurnal diperbarui: ${status}`);
+}
+
+function beriCatatanJurnalKS(j) {
+  openEditModal('Catatan Pemeriksaan Jurnal Kepala Sekolah', `
+    <div>
+      <label class="text-xs font-semibold text-slate-600">Guru & Tanggal</label>
+      <p class="text-xs font-bold text-slate-800 mt-1">${j.guru_nama} — Kelas ${j.kelas} (${j.tanggal})</p>
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-600">Catatan / Arahan Kepala Sekolah</label>
+      <textarea id="edit-jurnal-ks-note" rows="3" placeholder="Tuliskan catatan apresiasi atau arahan tindak lanjut..." class="w-full mt-1 px-3 py-2 border rounded-lg text-xs">${j.catatan_ks || ''}</textarea>
+    </div>
+  `, async () => {
+    await supabaseClient.from('jurnal_guru').update({
+      catatan_ks: document.getElementById('edit-jurnal-ks-note').value,
+      status_verifikasi: 'Sudah Diperiksa'
+    }).eq('id', j.id);
+    closeEditModal();
+    showToast('Catatan pemeriksaan jurnal disimpan');
+    await navigate('monitoring_guru');
+  });
+}
+
 async function verifikasiPerangkat(id, status) {
   await supabaseClient.from('perangkat_pembelajaran').update({ status_verifikasi: status }).eq('id', id);
   showToast(`Status verifikasi diperbarui: ${status}`);
 }
 
 // =========================================================================
-// 9. MODUL WALI KELAS (SISWA, PRESENSI, PERANGKAT, NILAI — SEMUA EDIT & HAPUS)
+// 9. MODUL JURNAL MENGAJAR HARIAN GURU (WALI KELAS & GURU MAPEL)
+// =========================================================================
+async function renderJurnalGuru(el, lockedKelas, lockedMapel) {
+  const { data: jurnalList } = await supabaseClient
+    .from('jurnal_guru')
+    .select('*')
+    .eq('guru_id', currentUser.id)
+    .order('tanggal', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  const today = new Date().toISOString().split('T')[0];
+
+  el.innerHTML = `
+    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-sm font-bold text-slate-800 mb-3">Tulis Jurnal Mengajar Harian</h3>
+      <form onsubmit="addJurnalGuru(event, ${lockedKelas}, ${lockedMapel ? `'${lockedMapel}'` : 'null'})" class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Tanggal Mengajar</label>
+          <input type="date" id="jr-tgl" value="${today}" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-600">Jam Pelajaran Ke-</label>
+          <input id="jr-jam" placeholder="Contoh: 1 - 3" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+        </div>
+        ${lockedKelas ? `
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600">Mata Pelajaran</label>
+            <input id="jr-mapel" placeholder="Contoh: Matematika / IPAS" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600">Kelas</label>
+            <input value="Kelas ${lockedKelas}" disabled class="w-full mt-1 px-3 py-2 border bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" />
+          </div>
+        ` : `
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600">Pilih Kelas</label>
+            <select id="jr-kelas" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs font-semibold" required>
+              ${[1,2,3,4,5,6].map(k => `<option value="${k}">Kelas ${k}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600">Mata Pelajaran</label>
+            <input value="${lockedMapel}" disabled class="w-full mt-1 px-3 py-2 border bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" />
+          </div>
+        `}
+        <div class="md:col-span-4">
+          <label class="text-[11px] font-semibold text-slate-600">Materi Pokok / Tujuan Pembelajaran (TP)</label>
+          <input id="jr-materi" placeholder="Tuliskan materi pokok atau TP yang diajarkan hari ini" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-[11px] font-semibold text-slate-600">Uraian Kegiatan Pembelajaran</label>
+          <textarea id="jr-kegiatan" rows="2" placeholder="Ringkasan kegiatan pendahuluan, inti, dan penutup..." class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required></textarea>
+        </div>
+        <div class="md:col-span-2">
+          <label class="text-[11px] font-semibold text-slate-600">Catatan / Refleksi & Kendala Siswa (Opsional)</label>
+          <textarea id="jr-refleksi" rows="2" placeholder="Misal: 2 siswa perlu pendampingan tambahan, alat peraga berfungsi baik..." class="w-full mt-1 px-3 py-2 border rounded-lg text-xs"></textarea>
+        </div>
+        <div class="md:col-span-4 flex justify-end">
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-xs font-semibold">
+            + Simpan & Kirim Jurnal ke Kepala Sekolah
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+      <h3 class="text-sm font-bold text-slate-800 mb-3">Riwayat Jurnal Mengajar Harian Anda</h3>
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-100 text-slate-600 border-b">
+            <th class="p-3">Tanggal & Jam</th>
+            ${!lockedKelas ? '<th class="p-3">Kelas</th>' : ''}
+            <th class="p-3">Mata Pelajaran</th>
+            <th class="p-3">Materi Pokok</th>
+            <th class="p-3">Kegiatan & Refleksi</th>
+            <th class="p-3">Status & Catatan KS</th>
+            <th class="p-3 text-right no-print">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(jurnalList || []).length === 0 ? `<tr><td colspan="7" class="p-4 text-center text-slate-400">Belum ada jurnal mengajar harian yang ditulis.</td></tr>` :
+            jurnalList.map(j => {
+              const badgeColor = j.status_verifikasi === 'Sudah Diperiksa'
+                ? 'bg-emerald-100 text-emerald-800'
+                : (j.status_verifikasi === 'Perlu Tindak Lanjut' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+              return `
+                <tr class="border-b hover:bg-slate-50 align-top">
+                  <td class="p-3 whitespace-nowrap">
+                    <div class="font-semibold">${j.tanggal}</div>
+                    <div class="text-[11px] text-slate-500">Jam ke: ${j.jam_ke || '-'}</div>
+                  </td>
+                  ${!lockedKelas ? `<td class="p-3 font-bold">Kelas ${j.kelas}</td>` : ''}
+                  <td class="p-3 font-semibold">${j.mata_pelajaran}</td>
+                  <td class="p-3">${j.materi_pokok}</td>
+                  <td class="p-3 max-w-xs">
+                    <p>${j.kegiatan_pembelajaran}</p>
+                    ${j.catatan_refleksi ? `<p class="mt-1 text-[11px] text-slate-500 italic">Refleksi: ${j.catatan_refleksi}</p>` : ''}
+                  </td>
+                  <td class="p-3">
+                    <span class="px-2 py-0.5 rounded font-semibold ${badgeColor}">${j.status_verifikasi}</span>
+                    ${j.catatan_ks ? `<p class="mt-1 text-[11px] text-blue-700 bg-blue-50 p-1.5 rounded"><b>KS:</b> ${j.catatan_ks}</p>` : ''}
+                  </td>
+                  <td class="p-3 text-right space-x-2 whitespace-nowrap no-print">
+                    <button onclick='editJurnalGuru(${JSON.stringify(j)})' class="text-blue-600 hover:underline font-semibold">Edit</button>
+                    <button onclick="deleteRecord('jurnal_guru', '${j.id}')" class="text-rose-600 hover:underline font-semibold">Hapus</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function addJurnalGuru(e, lockedKelas, lockedMapel) {
+  e.preventDefault();
+  const kelas = lockedKelas || parseInt(document.getElementById('jr-kelas').value);
+  const mapel = lockedMapel || document.getElementById('jr-mapel').value;
+
+  const { error } = await supabaseClient.from('jurnal_guru').insert({
+    guru_id: currentUser.id,
+    guru_nama: currentUser.name,
+    kelas: kelas,
+    tanggal: document.getElementById('jr-tgl').value,
+    jam_ke: document.getElementById('jr-jam').value,
+    mata_pelajaran: mapel,
+    materi_pokok: document.getElementById('jr-materi').value,
+    kegiatan_pembelajaran: document.getElementById('jr-kegiatan').value,
+    catatan_refleksi: document.getElementById('jr-refleksi').value
+  });
+
+  if (error) return showToast('Gagal menyimpan jurnal: ' + error.message, true);
+  showToast('Jurnal mengajar harian berhasil dikirim ke Kepala Sekolah');
+  await navigate(currentTab);
+}
+
+function editJurnalGuru(j) {
+  openEditModal('Edit Jurnal Mengajar Harian', `
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Tanggal</label>
+        <input type="date" id="edit-jr-tgl" value="${j.tanggal}" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-600">Jam Ke-</label>
+        <input id="edit-jr-jam" value="${j.jam_ke || ''}" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+      </div>
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-600">Materi Pokok / TP</label>
+      <input id="edit-jr-materi" value="${j.materi_pokok}" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-600">Kegiatan Pembelajaran</label>
+      <textarea id="edit-jr-kegiatan" rows="3" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required>${j.kegiatan_pembelajaran}</textarea>
+    </div>
+    <div>
+      <label class="text-xs font-semibold text-slate-600">Catatan / Refleksi</label>
+      <textarea id="edit-jr-refleksi" rows="2" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs">${j.catatan_refleksi || ''}</textarea>
+    </div>
+  `, async () => {
+    await supabaseClient.from('jurnal_guru').update({
+      tanggal: document.getElementById('edit-jr-tgl').value,
+      jam_ke: document.getElementById('edit-jr-jam').value,
+      materi_pokok: document.getElementById('edit-jr-materi').value,
+      kegiatan_pembelajaran: document.getElementById('edit-jr-kegiatan').value,
+      catatan_refleksi: document.getElementById('edit-jr-refleksi').value
+    }).eq('id', j.id);
+    closeEditModal();
+    showToast('Jurnal mengajar diperbarui');
+    await navigate(currentTab);
+  });
+}
+
+// =========================================================================
+// 10. MODUL WALI KELAS (SISWA, PRESENSI, PERANGKAT + KKTP, NILAI)
 // =========================================================================
 async function renderSiswaKelas(el, kelas) {
   const { data: siswaKelas } = await supabaseClient
@@ -1633,10 +1900,11 @@ async function renderPerangkatKelas(el, kelas) {
     <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
       <h3 class="text-sm font-bold text-slate-800 mb-3">Unggah Link Google Drive Perangkat Pembelajaran (Kelas ${kelas})</h3>
       <form onsubmit="addPerangkat(event, ${kelas}, null)" class="grid grid-cols-1 md:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl">
-        <select id="pp-jenis" class="px-3 py-2 border rounded-lg text-xs">
+        <select id="pp-jenis" class="px-3 py-2 border rounded-lg text-xs font-semibold">
           <option value="Modul Ajar / RPP">Modul Ajar / RPP</option>
-          <option value="ATP">ATP</option>
+          <option value="TP / ATP">TP / ATP</option>
           <option value="Prota & Promes">Prota & Promes</option>
+          <option value="KKTP">KKTP (Kriteria Ketercapaian TP)</option>
         </select>
         <input id="pp-mapel" placeholder="Mata Pelajaran" class="px-3 py-2 border rounded-lg text-xs" required />
         <input id="pp-sem" value="Genap 2026/2027" class="px-3 py-2 border rounded-lg text-xs" required />
@@ -1682,7 +1950,7 @@ async function renderNilaiKelas(el, kelas) {
 }
 
 // =========================================================================
-// 10. MODUL GURU MAPEL PJOK & GURU AGAMA
+// 11. MODUL GURU MAPEL PJOK & GURU AGAMA
 // =========================================================================
 function renderSelectorKelasMapel() {
   return `
@@ -1762,10 +2030,11 @@ async function renderPerangkatMapel(el) {
         <select id="pp-kelas-mapel" class="px-3 py-2 border rounded-lg text-xs font-semibold" required>
           ${[1,2,3,4,5,6].map(k => `<option value="${k}">Untuk Kelas ${k}</option>`).join('')}
         </select>
-        <select id="pp-jenis" class="px-3 py-2 border rounded-lg text-xs">
+        <select id="pp-jenis" class="px-3 py-2 border rounded-lg text-xs font-semibold">
           <option value="Modul Ajar / RPP">Modul Ajar / RPP</option>
-          <option value="ATP">ATP</option>
+          <option value="TP / ATP">TP / ATP</option>
           <option value="Prota & Promes">Prota & Promes</option>
+          <option value="KKTP">KKTP (Kriteria Ketercapaian TP)</option>
         </select>
         <input id="pp-sem" value="Genap 2026/2027" class="px-3 py-2 border rounded-lg text-xs" required />
         <input type="url" id="pp-link" placeholder="https://drive.google.com/..." class="px-3 py-2 border rounded-lg text-xs" required />
@@ -1813,7 +2082,7 @@ async function renderNilaiMapel(el) {
 }
 
 // =========================================================================
-// 11. TABEL & HANDLER EDIT/HAPUS PERANGKAT & NILAI
+// 12. TABEL & HANDLER EDIT/HAPUS PERANGKAT & NILAI
 // =========================================================================
 function renderTablePerangkat(list, showKelasCol = false) {
   return `
@@ -1874,7 +2143,12 @@ function editPerangkat(p) {
   openEditModal('Edit Perangkat Pembelajaran', `
     <div>
       <label class="text-xs font-semibold text-slate-600">Jenis Dokumen</label>
-      <input id="edit-pp-jenis" value="${p.jenis_dokumen}" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs" required />
+      <select id="edit-pp-jenis" class="w-full mt-1 px-3 py-2 border rounded-lg text-xs font-semibold">
+        <option value="Modul Ajar / RPP" ${p.jenis_dokumen === 'Modul Ajar / RPP' ? 'selected' : ''}>Modul Ajar / RPP</option>
+        <option value="TP / ATP" ${p.jenis_dokumen === 'TP / ATP' || p.jenis_dokumen === 'ATP' ? 'selected' : ''}>TP / ATP</option>
+        <option value="Prota & Promes" ${p.jenis_dokumen === 'Prota & Promes' ? 'selected' : ''}>Prota & Promes</option>
+        <option value="KKTP" ${p.jenis_dokumen === 'KKTP' ? 'selected' : ''}>KKTP (Kriteria Ketercapaian TP)</option>
+      </select>
     </div>
     <div>
       <label class="text-xs font-semibold text-slate-600">Semester / Tahun Ajaran</label>
