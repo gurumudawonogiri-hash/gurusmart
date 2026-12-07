@@ -1,7 +1,7 @@
 // =========================================================================
 // 1. KONFIGURASI SUPABASE (WAJIB DIISI URL & ANON KEY PROYEK ANDA)
 // =========================================================================
-const SUPABASE_URL = 'https://irfhbkknldsnzxnrbish.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://irfhbkknldsnzxnrbish.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyZmhia2tubGRzbnp4bnJiaXNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjk0ODYsImV4cCI6MjExMTkwNTQ4Nn0.1E_w7jAFP5iBzThoDR1W7O1nlgl8E6jNxJPiA5ff2Qc';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
